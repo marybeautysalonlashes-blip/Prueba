@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public profile for a user",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "lowercase_username": { "type": "string", "description": "For case-insensitive search" },
+        "code": { "type": "string", "description": "Unique 6-digit code for user identification" },
+        "partyId": { "type": "string", "description": "Active party ID of the user" },
+        "weaponTier": { "type": "number", "description": "Weapon tier of the user (1-4)" },
+        "shieldTier": { "type": "number", "description": "Shield tier of the user" },
+        "isPartySync": { "type": "boolean", "description": "Whether the user wants to sync position in party" },
+        "partyFloor": { "type": "number", "description": "Current dungeon floor of the user" },
+        "partyX": { "type": "number", "description": "Current X position of the user in dungeon" },
+        "partyY": { "type": "number", "description": "Current Y position of the user in dungeon" },
+        "partyFacing": { "type": "string", "description": "Current facing direction of the user in dungeon" },
+        "pvpHp": { "type": "number", "description": "Current health points in PvP match" },
+        "pvpMaxHp": { "type": "number", "description": "Maximum health points in PvP match" },
+        "pvpKills": { "type": "number", "description": "Number of eliminations scored in PvP match" },
+        "pvpState": { "type": "string", "description": "Current state in PvP matches ('idle' or 'playing')" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["username", "lowercase_username", "code", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "A conversation between users",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["participants", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message in a chat room",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["text", "senderId", "createdAt"]
+    },
+    "ChatRequest": {
+      "title": "ChatRequest",
+      "description": "A request to start a chat",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderUsername": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "receiverUsername": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["senderId", "senderUsername", "receiverId", "receiverUsername", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User public profiles"
+    },
+    "chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Chat rooms"
+    },
+    "chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages"
+    },
+    "requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ChatRequest" },
+      "description": "Chat/friend requests"
+    }
+  }
+}

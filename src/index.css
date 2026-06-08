@@ -1,0 +1,117 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-press-start: "Press Start 2P", cursive, sans-serif;
+  --font-vt323: "VT323", monospace, sans-serif;
+}
+
+/* Custom retro CRT scanline styling */
+.crt-screen {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.8), 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.crt-screen::before {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+  z-index: 40;
+  background-size: 100% 4px, 6px 100%;
+  pointer-events: none;
+}
+
+.crt-screen::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: radial-gradient(circle, rgba(16, 24, 16, 0.1) 0%, rgba(0, 0, 0, 0.4) 100%);
+  z-index: 41;
+  pointer-events: none;
+}
+
+/* CRT flickering effect */
+@keyframes crt-flicker {
+  0% { opacity: 0.985; transform: scaleY(1); filter: brightness(1); }
+  50% { opacity: 0.995; transform: scaleY(1.002); filter: brightness(1.02); }
+  100% { opacity: 0.985; transform: scaleY(1); filter: brightness(0.99); }
+}
+
+.crt-flicker {
+  animation: crt-flicker 0.15s infinite;
+}
+
+/* Pixel-art rendering filter */
+.pixel-art {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Custom arcade frame border neon lights */
+.arcade-glow {
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.3), inset 0 0 15px rgba(239, 68, 68, 0.3);
+}
+
+/* Scrollbars customized classic style */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #18181b;
+}
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ef4444;
+}
+
+/* Rank modal specific animations */
+@keyframes shooting-star {
+  0% { transform: translateY(100vh) translateX(0) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-50vh) translateX(50px) scale(1); opacity: 0; }
+}
+
+.shooting-star-particle {
+  position: absolute;
+  width: 2px;
+  height: 60px;
+  background: linear-gradient(to top, transparent, rgba(255, 255, 255, 0.8));
+  border-radius: 50%;
+  pointer-events: none;
+  animation: shooting-star 3s linear infinite;
+  z-index: 1;
+}
+
+@keyframes premium-glow {
+  0% { box-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, inset 0 0 5px #ffd700; border-color: #ffd700; }
+  50% { box-shadow: 0 0 20px #e5e4e2, 0 0 30px #e5e4e2, inset 0 0 10px #e5e4e2; border-color: #e5e4e2; }
+  100% { box-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, inset 0 0 5px #ffd700; border-color: #ffd700; }
+}
+
+@keyframes float-rank {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0px); }
+}
+
+.rank-card-premium {
+  transition: all 0.3s ease;
+  animation: float-rank 4s ease-in-out infinite;
+}
+
+.rank-card-premium:hover {
+  animation: premium-glow 1.5s infinite alternate !important;
+  transform: scale(1.05);
+  z-index: 20;
+}

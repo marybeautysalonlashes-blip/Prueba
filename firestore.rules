@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128; }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['username', 'lowercase_username', 'code', 'createdAt', 'updatedAt'])
+        && data.keys().size() >= 5 && data.keys().size() <= 18
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 30
+        && data.lowercase_username is string && data.lowercase_username.size() > 0 && data.lowercase_username.size() <= 30
+        && data.code is string && data.code.size() == 6
+        && data.createdAt is number
+        && data.updatedAt is number
+        && (!("partyId" in data) || (data.partyId is string && data.partyId.size() <= 128))
+        && (!("weaponTier" in data) || data.weaponTier is number)
+        && (!("shieldTier" in data) || data.shieldTier is number)
+        && (!("isPartySync" in data) || data.isPartySync is bool)
+        && (!("partyFloor" in data) || data.partyFloor is number)
+        && (!("partyX" in data) || data.partyX is number)
+        && (!("partyY" in data) || data.partyY is number)
+        && (!("partyFacing" in data) || (data.partyFacing is string && data.partyFacing.size() <= 10))
+        && (!("pvpHp" in data) || data.pvpHp is number)
+        && (!("pvpMaxHp" in data) || data.pvpMaxHp is number)
+        && (!("pvpKills" in data) || data.pvpKills is number)
+        && (!("pvpState" in data) || (data.pvpState is string && data.pvpState.size() <= 20));
+    }
+
+    function isValidChatRoom(data) {
+      return data.keys().hasAll(['participants', 'updatedAt'])
+        && data.keys().size() == 2
+        && data.participants is list && data.participants.size() >= 1 && data.participants.size() <= 10
+        && data.participants[0] is string
+        && data.updatedAt is number;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['text', 'senderId', 'createdAt'])
+        && data.keys().size() == 3
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 500
+        && data.senderId is string && data.senderId == request.auth.uid
+        && data.createdAt is number;
+    }
+
+    function isValidChatRequest(data) {
+      return data.keys().hasAll(['senderId', 'senderUsername', 'receiverId', 'receiverUsername', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 7
+        && data.senderId is string && data.senderId.size() > 0 && data.senderId.size() <= 128
+        && data.senderUsername is string && data.senderUsername.size() > 0 && data.senderUsername.size() <= 30
+        && data.receiverId is string && data.receiverId.size() > 0 && data.receiverId.size() <= 128
+        && data.receiverUsername is string && data.receiverUsername.size() > 0 && data.receiverUsername.size() <= 30
+        && data.status is string && (data.status == 'PENDING' || data.status == 'ACCEPTED' || data.status == 'REJECTED')
+        && data.createdAt is number
+        && data.updatedAt is number;
+    }
+
+    match /parties/{partyId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && incoming().keys().hasAll(['isMatchmaking', 'creatorUid', 'createdAt'])
+        && incoming().creatorUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isMatchmaking', 'p2Uid', 'startAt'])
+        && incoming().p2Uid == request.auth.uid;
+      allow delete: if isSignedIn()
+        && existing().creatorUid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() 
+        && request.auth.uid == userId 
+        && isValidId(userId)
+        && isValidUser(incoming());
+        
+      allow update: if isSignedIn() 
+        && request.auth.uid == userId 
+        && isValidId(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'lowercase_username', 'code', 'partyId', 'weaponTier', 'shieldTier', 'isPartySync', 'partyFloor', 'partyX', 'partyY', 'partyFacing', 'pvpHp', 'pvpMaxHp', 'pvpKills', 'pvpState', 'updatedAt'])
+        && incoming().username is string && incoming().username.size() > 0 && incoming().username.size() <= 30
+        && incoming().lowercase_username is string && incoming().lowercase_username.size() > 0 && incoming().lowercase_username.size() <= 30
+        && incoming().code is string && incoming().code.size() == 6
+        && (!("partyId" in incoming()) || (incoming().partyId is string && incoming().partyId.size() <= 128))
+        && (!("weaponTier" in incoming()) || incoming().weaponTier is number)
+        && (!("shieldTier" in incoming()) || incoming().shieldTier is number)
+        && (!("isPartySync" in incoming()) || incoming().isPartySync is bool)
+        && (!("partyFloor" in incoming()) || incoming().partyFloor is number)
+        && (!("partyX" in incoming()) || incoming().partyX is number)
+        && (!("partyY" in incoming()) || incoming().partyY is number)
+        && (!("partyFacing" in incoming()) || (incoming().partyFacing is string && incoming().partyFacing.size() <= 10))
+        && (!("pvpHp" in incoming()) || incoming().pvpHp is number)
+        && (!("pvpMaxHp" in incoming()) || incoming().pvpMaxHp is number)
+        && (!("pvpKills" in incoming()) || incoming().pvpKills is number)
+        && (!("pvpState" in incoming()) || (incoming().pvpState is string && incoming().pvpState.size() <= 20))
+        && incoming().updatedAt is number;
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in resource.data.participants;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participants;
+      
+      allow create: if isSignedIn() 
+        && isValidId(chatId)
+        && isValidChatRoom(incoming())
+        && request.auth.uid in incoming().participants;
+        
+      allow update: if isSignedIn() 
+        && isValidId(chatId)
+        && (request.auth.uid in existing().participants || request.auth.uid in incoming().participants)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt', 'participants'])
+        && incoming().updatedAt is number;
+        
+      match /messages/{messageId} {
+        allow get: if isSignedIn() 
+          && isValidId(chatId) && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+          
+        allow list: if isSignedIn() 
+          && isValidId(chatId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+
+        allow create: if isSignedIn() 
+          && isValidId(chatId) && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          && isValidMessage(incoming());
+      }
+    }
+
+    match /requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) 
+        && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId);
+        
+      allow list: if isSignedIn() 
+        && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId);
+
+      allow create: if isSignedIn() 
+        && isValidId(requestId)
+        && isValidChatRequest(incoming())
+        && request.auth.uid == incoming().senderId;
+
+      allow update: if isSignedIn() 
+        && isValidId(requestId)
+        && (request.auth.uid == existing().receiverId || request.auth.uid == existing().senderId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status is string && (incoming().status == 'ACCEPTED' || incoming().status == 'REJECTED')
+        && incoming().updatedAt is number;
+        
+      allow delete: if isSignedIn() && isValidId(requestId)
+        && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId);
+    }
+  }
+}

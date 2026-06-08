@@ -1,0 +1,6 @@
+{
+  "name": "Dungeon Knight 2D",
+  "description": "Juego de accion y mazmorras en 2D con estetica retro de 8 bits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
